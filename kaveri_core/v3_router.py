@@ -2966,7 +2966,7 @@ class V3ProfileReq(BaseModel):
 
 
 class V3HfVaultReq(BaseModel):
-    token: str = Field(..., min_length=5, max_length=512)
+    token: str = Field(default="", max_length=512)  # empty: check the saved one again
 
 
 class V3ColumnsReq(BaseModel):

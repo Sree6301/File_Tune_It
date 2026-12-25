@@ -72,7 +72,9 @@ def identify(pasted: str, username: str = "") -> tuple[str, str]:
 
 
 def _hours(value: Any) -> float:
-    """Kaggle writes a length of time as text such as "5400s"."""
+    """Kaggle writes a length of time as {"seconds": 5400}, and in some places as "5400s"."""
+    if isinstance(value, dict):
+        value = value.get("seconds")
     match = re.match(r"^(-?\d+(?:\.\d+)?)s?$", str(value or "0"))
     return round(float(match.group(1)) / 3600, 1) if match else 0.0
 

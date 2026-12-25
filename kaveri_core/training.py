@@ -188,7 +188,7 @@ def start(req: planning.TrainIn, request: Request):
     token = _hf_token(owner)
     if not token:
         raise HTTPException(status_code=422, detail="Connect your Hugging Face account first.")
-    hf_user = hf_account.check_token(token)
+    hf_user, _ = hf_account.check_token(token)
     kaggle = vault.get_secret(owner, "kaggle") or {}
     if req.target == "kaggle" and not kaggle.get("key"):
         raise HTTPException(status_code=422, detail="Connect your Kaggle account first.")

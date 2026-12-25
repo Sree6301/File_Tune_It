@@ -175,7 +175,7 @@ def _vault_secret(owner: str, provider: str) -> dict:
             if vault.get_secret(owner, _HF_OFF):
                 return {}
             account = vault.get_secret(owner, "huggingface") or {}
-            if account.get("token"):
+            if account.get("token") and account.get("can_chat") != "0":
                 return {"key": account["token"]}
         return vault.get_secret(owner, f"ws_{provider}") or {}
     except Exception:
@@ -1245,7 +1245,8 @@ def ws_connect_provider(req: ProviderIn, request: Request):
 
     # real verification before we ever say "connected"
     if provider == "hf":
-        hf_account.check_token(key)
+        if not hf_account.check_token(key)[1]:
+            raise HTTPException(status_code=422, detail=f"This token is not allowed to run language models. {hf_account.ALLOW_CHAT}")
     models = _cloud_models(provider, base, key)
     if not models:
         raise HTTPException(status_code=422,
@@ -1267,7 +1268,8 @@ def ws_use_hugging_face_account(request: Request):
     account = connectors_vault.get_secret(owner, "huggingface") or {}
     if not account.get("token"):
         raise HTTPException(status_code=422, detail="Connect your Hugging Face account first.")
-    hf_account.check_token(account["token"])
+    if not hf_account.check_token(account["token"])[1]:
+        raise HTTPException(status_code=422, detail=f"This token is not allowed to run language models. {hf_account.ALLOW_CHAT}")
     connectors_vault.delete(owner, _HF_OFF)
     return {"ok": True}
 

@@ -36,7 +36,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.syspath_prepend(core)
     app = importlib.import_module("app.main").app
     m = {n: importlib.import_module(n) for n in ("billing", "billing_store", "hf_account", "hf_models", "kaggle_account", "kaggle_jobs", "plans", "server_store", "training", "connectors_vault", "workspace_router")}
-    monkeypatch.setattr(m["hf_account"], "check_token", lambda t: "asha")
+    monkeypatch.setattr(m["hf_account"], "check_token", lambda t: ("asha", True))
     monkeypatch.setattr(m["kaggle_account"], "identify", lambda key, username="": ("asha-k", key.strip()))
     monkeypatch.setattr(m["kaggle_account"], "gpu_quota", lambda u, k: {"available": True, "used_hours": 2.0, "total_hours": 30.0, "left_hours": 28.0, "resets_at": ""})
     monkeypatch.setattr(m["hf_models"], "details", lambda ref, token="": dict(MODEL))
@@ -74,7 +74,7 @@ def test_hugging_face_runs_language_models_until_it_is_switched_off(world):
 
 
 @pytest.mark.parametrize("status,body,words", [
-    (403, "This authentication method does not have sufficient permissions to call Inference Providers", "type Write"), (402, "exceeded your monthly included credits", "credit"),
+    (403, "This authentication method does not have sufficient permissions to call Inference Providers", "Inference Providers"), (402, "exceeded your monthly included credits", "credit"),
     (429, "", "too many"), (404, "", "another model"),
 ])
 def test_a_refusal_by_hugging_face_is_explained(world, status, body, words):
@@ -84,9 +84,25 @@ def test_a_refusal_by_hugging_face_is_explained(world, status, body, words):
 def test_only_tokens_with_the_needed_rights_are_accepted(world):
     missing = world.m["hf_account"].missing_rights
     token = lambda **kw: {"auth": {"accessToken": kw}}  # noqa: E731
-    assert missing(token(role="write")) == [] and missing(token(role="read"))
-    assert missing(token(role="fineGrained", fineGrained={"global": ["inference.serverless.write"], "scoped": [{"permissions": ["repo.write"]}]})) == []
-    assert missing(token(role="fineGrained", fineGrained={"scoped": [{"permissions": ["repo.read"]}]}))
+    assert not missing(token(role="write")) and missing(token(role="read"))
+    assert missing(token(role="fineGrained", fineGrained={"global": ["inference.serverless.write"], "scoped": [{"permissions": ["repo.write"]}]})) == set()
+    assert "repo.write" in missing(token(role="fineGrained", fineGrained={"scoped": [{"permissions": ["repo.read"]}]}))
+    assert missing(token(role="fineGrained", fineGrained={"scoped": [{"permissions": ["repo.write"]}]})) == {"inference.serverless.write"}
+
+
+def test_a_token_without_language_models_connects_and_can_be_checked_again(world):
+    w = world
+    w.patch.setattr(w.m["workspace_router"], "_cloud_models", lambda provider, base, key, timeout=20: ["openai/gpt-oss-20b"] if key == HF else [])
+    w.patch.setattr(w.m["hf_account"], "check_token", lambda t: ("asha", False))
+    head = w.user("b@example.com")
+    chat_on = lambda: w.c.get("/api/ws/providers", headers=head).json()["providers"]["hf"]["connected"]  # noqa: E731
+    entry = w.c.get("/api/v3/vault/status", headers=head).json()["huggingface"]
+    assert entry["connected"] and entry["can_chat"] is False and not chat_on()
+    refused = w.c.post("/api/ws/providers/hf/use-account", headers=head)
+    assert refused.status_code == 422 and "Inference Providers" in refused.json()["detail"]
+    w.patch.setattr(w.m["hf_account"], "check_token", lambda t: ("asha", True) if t == HF else ("", False))
+    again = w.c.post("/api/v3/vault/huggingface", json={}, headers=head).json()["huggingface"]
+    assert again["can_chat"] and again["username"] == "asha" and chat_on()
 
 
 # ── training ────────────────────────────────────────────────────────────────
@@ -304,3 +320,18 @@ def test_a_model_that_also_offers_onnx_files_can_be_trained(world):
     assert m.view(page)["trainable"]
     assert not m.view({**page, "safetensors": None})["trainable"]
     assert not m.view({**page, "tags": ["awq"]})["trainable"]
+
+
+def test_kaggle_hours_are_read_in_both_of_its_formats(world):
+    hours = world.m["kaggle_account"]._hours
+    assert hours({"seconds": 108000, "nanos": 0}) == 30.0 and hours("5400s") == 1.5 and hours({}) == 0.0 and hours(None) == 0.0
+
+
+def test_a_kaggle_run_without_internet_names_the_phone_check(world):
+    jobs = world.m["kaggle_jobs"]
+    pip = [{"stream_name": "stderr", "data": "Failed to resolve 'pypi.org' ([Errno -3] Temporary failure in name resolution)\n"},
+           {"stream_name": "stderr", "data": "CalledProcessError: Command 'pip' returned non-zero exit status 1.\n"}]
+    world.patch.setattr(jobs, "_outputs", lambda *a: ([], json.dumps(pip)))
+    assert "phone number" in jobs.error_from_log("u", "k", "u/x")
+    world.patch.setattr(jobs, "_outputs", lambda *a: ([], json.dumps(pip[1:])))
+    assert jobs.error_from_log("u", "k", "u/x").startswith("CalledProcessError")

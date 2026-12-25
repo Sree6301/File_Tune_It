@@ -84,6 +84,10 @@ def _outputs(username: str, key: str, ref: str) -> tuple[list[dict[str, Any]], s
     return files, log
 
 
+NO_INTERNET = ("Kaggle ran this notebook without internet. It does that until the phone number of the account is verified. "
+               "Open kaggle.com/settings, choose Phone verification, then start the training again.")
+
+
 def error_from_log(username: str, key: str, ref: str) -> str:
     """The last error in the log of a failed run."""
     try:
@@ -92,6 +96,8 @@ def error_from_log(username: str, key: str, ref: str) -> str:
             log = "".join(str(part.get("data") or "") for part in json.loads(log) if isinstance(part, dict))
     except (RuntimeError, HTTPException, ValueError):
         return ""
+    if "Temporary failure in name resolution" in log:
+        return NO_INTERNET
     lines = [re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", ln).strip() for ln in log.splitlines()]
     return next((ln for ln in reversed(lines) if re.match(r"^[\w.]*(Error|Exception|Interrupt|Exit)\b", ln)), "")[:300]
 

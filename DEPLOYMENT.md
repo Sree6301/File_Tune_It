@@ -29,7 +29,22 @@ The third one opens the whole database. It goes only into Render.
 | `KAVERI_RAZORPAY_WEBHOOK_SECRET` | Long random text you make up. You type it again in step 6 | For paid plans |
 | `RESEND_API_KEY`, `EMAIL_FROM` | From resend.com, for welcome and contact emails | Optional |
 
-Render creates `KAVERI_ADMIN_TOKEN`, `KAVERI_VAULT_KEY` and `KAVERI_PROXY_SECRET`. Never change the vault key later: saved keys could no longer be read.
+A Blueprint creates `KAVERI_ADMIN_TOKEN`, `KAVERI_VAULT_KEY` and `KAVERI_PROXY_SECRET` for you. Never change the vault key later: saved keys could no longer be read.
+
+### If you chose New, Web Service instead
+
+Render then fills in an example Start Command, `gunicorn your_application.wsgi`. Delete it and use these:
+
+| Field | Value |
+| --- | --- |
+| Language | `Python 3` |
+| Branch | `main` |
+| Root Directory | leave empty |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers` |
+| Health Check Path (Advanced) | `/api/health` |
+
+Add every name from the table above, plus these four: `PYTHON_VERSION` = `3.12.8`, and three different long random texts for `KAVERI_ADMIN_TOKEN`, `KAVERI_VAULT_KEY` and `KAVERI_PROXY_SECRET`.
 
 3. When it is live, open `https://YOUR-API.onrender.com/api/health`. It must show `"ok":true` and `"database_connected":true`.
 
@@ -44,7 +59,7 @@ Render creates `KAVERI_ADMIN_TOKEN`, `KAVERI_VAULT_KEY` and `KAVERI_PROXY_SECRET
 | `KAVERI_PROXY_SECRET` | Copy it from Render, Environment |
 | `NEXT_PUBLIC_SITE_URL` | Website address |
 
-They are read during the build. Redeploy after changing one.
+The first build works without them, but sign-in only works once they are set. They are read during the build, so **redeploy after changing one**.
 
 ## 4. Join the two
 
@@ -76,8 +91,8 @@ A refund is made in the Razorpay dashboard. The full refund ends the plan by its
 ## 7. Try it
 
 1. Create an account and connect Hugging Face and Kaggle.
-   - Hugging Face token: type *Write*, or fine-grained with write access to your repositories **and** "Make calls to Inference Providers".
-   - Kaggle: a token from kaggle.com/settings. The phone number must be verified, or Kaggle gives no GPU.
+   - Hugging Face token: type *Write*, or fine-grained with write access to your repositories **and** "Make calls to Inference Providers". One token does both jobs. If it lacks the second right, choose *Edit permissions* on Hugging Face, tick it, and press **Check again** in Kaveri; the token stays the same.
+   - Kaggle: a token from kaggle.com/settings. The phone number must be verified on that page, or Kaggle gives no GPU and no internet, and training stops while installing packages.
 2. Choose the smallest model, add a file with 10 or more questions and answers, and start on Kaggle.
 3. Make an assistant from a price list, publish it, and ask it something.
 4. On Render choose **Manual Deploy, Restart service**, sign in again, and check that everything is still there.
@@ -95,7 +110,8 @@ A refund is made in the Razorpay dashboard. The full refund ends the plan by its
 | What you see | What to do |
 | --- | --- |
 | Render stops with "Set these environment variables" | Add the names it lists |
-| Vercel's build names `BACKEND_URL` or `KAVERI_PROXY_SECRET` | Add it, then redeploy |
+| The website says it is not connected to its server | Add `BACKEND_URL` and `KAVERI_PROXY_SECRET` on Vercel, then redeploy |
+| Render: `No module named 'your_application'` | The Start Command is still the example; see step 2 |
 | "The server is starting up" | Wait a minute; the free server was asleep |
 | Google shows `origin_mismatch` | Step 5, point 1. Changes can take a few minutes |
 | "Could not open your storage" | Run `setup.sql`, and check the service role key |

@@ -648,6 +648,7 @@ def vault_status_for(owner_email: str) -> dict[str, Any]:
         "huggingface": {
             "connected": bool(hf and hf.get("status") == "verified"),
             "username": (hf or {}).get("meta", {}).get("username", ""),
+            "can_chat": bool(hf) and (_vault.get_secret(owner_email, "huggingface") or {}).get("can_chat") != "0",
             "hint": (hf or {}).get("hint", ""),
             "status": (hf or {}).get("status", "disconnected"),
         },
@@ -661,12 +662,13 @@ def vault_status_for(owner_email: str) -> dict[str, Any]:
 
 
 def connect_huggingface_vault(owner_email: str, token_raw: str) -> dict[str, Any]:
-    tok = (token_raw or "").strip()
-    username = _hf_account.check_token(tok)
+    """Save a token, or check the saved one again when none is given (its rights can change on Hugging Face)."""
+    tok = (token_raw or "").strip() or str((_vault.get_secret(owner_email, "huggingface") or {}).get("token") or "")
+    username, can_chat = _hf_account.check_token(tok)
     _vault.save(
         email=owner_email,
         provider="huggingface",
-        secret={"token": tok},
+        secret={"token": tok, "can_chat": "1" if can_chat else "0"},
         meta={"username": username},
         hint=_mask_hint(tok),
         status="verified",
