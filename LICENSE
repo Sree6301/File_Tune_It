@@ -1,0 +1,37 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+Copyright (c) 2026 Kaveri AI Tech (KaveriAITech)
+Website: https://kaveriai.in
+Contact: grievance@kaveriai.in
+
+All rights reserved.
+
+This repository, including all proprietary source code, backend services,
+frontend user interface and design assets, fine-tuning workflows, automated
+safety/validation logic, prompts, scripts, documentation, model-pipeline
+architecture, and associated brand elements ("Kaveri AI", "Kaveri AI Tech",
+"Kaveri AI Studio", logos, and visual identity), is the exclusive proprietary
+intellectual property of Kaveri AI Tech (KaveriAITech).
+
+Protected under the Indian Copyright Act, 1957, the Trade Marks Act, 1999,
+and applicable international intellectual property treaties.
+
+No permission or license — express or implied — is granted to any person or
+entity to copy, reproduce, modify, clone, reverse-engineer, decompile, scrape,
+frame, redistribute, sublicense, publish, sell, or create derivative works from
+this software or any part of it without the prior express written consent of
+Kaveri AI Tech.
+
+Unauthorized use, reproduction, distribution, or misrepresentation of this
+software or its trademarks is strictly prohibited and may result in civil
+and/or criminal legal action.
+
+Third-Party Open-Source Components:
+Any third-party libraries, frameworks, base models, or datasets referenced or
+installed by this project remain the property of their respective copyright
+holders and are governed solely by their respective open-source or provider
+licenses.
+
+User Data & Fine-Tuned Weights:
+End users retain ownership of their own uploaded datasets and the fine-tuned
+model weights generated using their own connected accounts and datasets,
+subject to applicable third-party base-model and dataset licenses.

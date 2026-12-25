@@ -1,0 +1,39 @@
+# Render blueprint for the API. Render reads this file from the top of the repository.
+services:
+  - type: web
+    name: kaveri-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: KAVERI_ADMIN_TOKEN
+        generateValue: true
+      - key: KAVERI_VAULT_KEY
+        generateValue: true
+      - key: KAVERI_PROXY_SECRET
+        generateValue: true
+      - key: KAVERI_FRONTEND_URL
+        sync: false
+      - key: KAVERI_SUPABASE_URL
+        sync: false
+      - key: KAVERI_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: KAVERI_SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: KAVERI_GOOGLE_CLIENT_ID
+        sync: false
+      - key: KAVERI_RAZORPAY_KEY_ID
+        sync: false
+      - key: KAVERI_RAZORPAY_KEY_SECRET
+        sync: false
+      - key: KAVERI_RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
